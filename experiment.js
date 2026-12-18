@@ -16,7 +16,7 @@
 // 同じブラウザで最後まで答えた人には、2回目は答えられないと表示する（確認モードを除く）。
 
 // Apps Script のウェブアプリの URL（…/exec）。デプロイしたらここに入れる。
-const ENDPOINT = "";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbzo78RrXqSG6t7UMU86w8qaKfcKLGkvddyuH-DBQCvbdCZEfBa05yZhcN6FaQrirBRc/exec";
 
 const params = new URLSearchParams(window.location.search);
 const DEBUG = params.get("debug") === "1";
