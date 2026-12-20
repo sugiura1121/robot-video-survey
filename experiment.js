@@ -64,13 +64,45 @@ async function getAssignment() {
       "<p>このアンケートには、すでにこのブラウザで回答していただいています。</p><p>ご協力ありがとうございました。</p></div>";
     return;
   }
+  // 同意（2026-12-20、倫理申請の実験説明書）。同意する前は割当を聞かず、何も送らない
+  const consentAt = await askConsent();
+  if (!consentAt) return;
   document.body.insertAdjacentHTML("beforeend", '<p id="loading" style="text-align:center;margin-top:80px">読み込んでいます…</p>');
   const a = await getAssignment();
   document.getElementById("loading")?.remove();
-  run(a.type, a.assignedBy);
+  run(a.type, a.assignedBy, consentAt);
 })();
 
-function run(type, assignedBy) {
+// 実験説明書（consent.js の CONSENT_HTML）を見せ、「同意する」で次へ。「同意しない」なら終わる
+function askConsent() {
+  return new Promise((resolve) => {
+    const box = document.createElement("div");
+    box.id = "consent";
+    box.innerHTML = `
+      <p>このアンケートは研究のために行うものです。はじめに、次の実験説明書をお読みください。</p>
+      <div class="consent-doc">${CONSENT_HTML}</div>
+      <p class="note">実験説明書は <a href="consent/explanation.pdf" target="_blank" rel="noopener">PDF</a> でも見られます。</p>
+      <p>上の説明を読み、内容を理解したうえで、研究に参加することに同意しますか。</p>
+      <div class="consent-buttons">
+        <button id="consent-yes" class="jspsych-btn">同意する</button>
+        <button id="consent-no" class="jspsych-btn">同意しない</button>
+      </div>`;
+    document.body.appendChild(box);
+    window.scrollTo(0, 0);
+    box.querySelector("#consent-yes").onclick = () => {
+      box.remove();
+      window.scrollTo(0, 0);
+      resolve(new Date().toISOString());
+    };
+    box.querySelector("#consent-no").onclick = () => {
+      box.innerHTML = "<p>ご確認いただき、ありがとうございました。</p><p>同意されない場合は、このままページを閉じてください。回答は記録されていません。</p>";
+      window.scrollTo(0, 0);
+      resolve(null);
+    };
+  });
+}
+
+function run(type, assignedBy, consentAt) {
 const group = Math.floor((type - 1) / 4);
 const orderIdx = (type - 1) % 4;
 const order = ORDERS[orderIdx];
@@ -95,6 +127,7 @@ const jsPsych = initJsPsych({
 jsPsych.data.addProperties({
   pid, token, type, group, order: orderIdx, order_label: order.label, assigned_by: assignedBy,
   started_at: new Date().toISOString(), user_agent: navigator.userAgent,
+  consent: true, consent_at: consentAt,
 });
 
 // 途中でページを閉じる・戻るのを防ぐ（ブラウザの確認を出す）
