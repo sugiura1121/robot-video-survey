@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="lib/jspsych.min.js"></script>
   <script src="lib/plugin-html-button-response.min.js"></script>
-  <script src="lib/plugin-video-button-response.min.js"></script>
+  <script src="lib/plugin-video-button-response.min.js?v=20261220a"></script>
   <script src="lib/plugin-survey-likert.min.js"></script>
   <script src="lib/plugin-survey-html-form.min.js"></script>
   <script src="lib/plugin-survey-multi-choice.min.js"></script>
@@ -19,12 +19,23 @@
     .note { color: #555; font-size: 0.9em; }
     .jspsych-survey-likert-statement { font-weight: bold; margin-top: 1.2em; }
     .jspsych-survey-likert-opts li { font-size: 0.85em; white-space: nowrap; }
-    video { max-width: 100%; background: #000; }
+    /* 動画は画面の幅と高さに収める（スマートフォンの横向きでも全体が見えるように） */
+    video { width: auto; height: auto; max-width: min(100%, 960px); max-height: 78vh; background: #000; }
+    .jspsych-survey-likert-opts { max-width: 100%; box-sizing: border-box; }
+    @media (max-width: 700px) {
+      .jspsych-display-element { font-size: 15px; }
+      .jspsych-content-wrapper { padding: 0 10px; box-sizing: border-box; width: 100%; }
+      .jspsych-content { width: auto; max-width: 100%; }
+      .jspsych-survey-likert-opts { padding: 0; font-size: 0; }
+      .jspsych-survey-likert-opts li { white-space: normal; font-size: 11px; line-height: 1.25; padding: 0 1px; box-sizing: border-box; vertical-align: top; }
+      .jspsych-survey-likert-opts li label { word-break: break-all; }
+      .left[style] { width: auto !important; }
+    }
     .debugbar { position: fixed; top: 0; left: 0; right: 0; background: #fffbe6; border-bottom: 1px solid #e0c96b;
                 font-size: 12px; padding: 4px 8px; z-index: 1000; text-align: left; }
   </style>
 </head>
 <body>
-  <script src="experiment.js?v=20261218c"></script>
+  <script src="experiment.js?v=20261220a"></script>
 </body>
 </html>

@@ -114,16 +114,16 @@ if (DEBUG) {
 
 const timeline = [];
 
-// 端末の確認（PC で答えてもらう）
+// 端末：スマートフォンでも答えられる（2026-12-20、本人の決定）。端末と画面の大きさを記録し、
+// パソコンだけに絞った分析もできるようにする。スマートフォンには横向きをすすめる。
 const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-  (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) && window.innerWidth < 1100);
-if (isMobile && !DEBUG) {
-  timeline.push({
-    type: jsPsychHtmlButtonResponse,
-    stimulus: "<p>このアンケートはパソコンで回答してください。</p><p>お手数ですが、パソコンのブラウザでこのリンクを開き直してください。</p>",
-    choices: [],
-  });
-}
+  (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+jsPsych.data.addProperties({
+  is_mobile: isMobile, screen_w: screen.width, screen_h: screen.height,
+  viewport_w0: window.innerWidth, viewport_h0: window.innerHeight,
+});
+const MOBILE_NOTE = isMobile
+  ? '<p class="note"><b>スマートフォンの場合は、画面を横向きにすると動画が見やすくなります。</b></p>' : "";
 
 // 動画の読み込み（割り当てた4本だけ）
 timeline.push({
@@ -146,6 +146,7 @@ timeline.push({
     最後まで見てから、1本ごとに質問に答えてください。
     同じパズルの2本を見終わったら、2本を比べる質問があります。</p>
     <p><b>音声ありで視聴してください。</b>所要時間は約15分です。</p>
+    ${MOBILE_NOTE}
     <p class="note">前の画面に戻ることはできません。途中でページを閉じたり再読み込みしたりしないでください。</p>
   </div>`,
   choices: ["始める"],
@@ -195,7 +196,7 @@ order.screens.forEach((screen, b) => {
     // 再生の前に1回押してもらう（音声つきの自動再生をブラウザに許してもらうため）
     timeline.push({
       type: jsPsychHtmlButtonResponse,
-      stimulus: `<p>${v.pos_in_block}本目の動画です。</p><p>準備ができたら「再生する」を押してください。動画はすぐに始まります。</p>`,
+      stimulus: `<p>${v.pos_in_block}本目の動画です。</p><p>準備ができたら「再生する」を押してください。動画はすぐに始まります。</p>${MOBILE_NOTE}`,
       choices: ["再生する"],
       data: { phase: "video_ready", ...common },
     });
@@ -204,7 +205,7 @@ order.screens.forEach((screen, b) => {
     timeline.push({
       type: jsPsychVideoButtonResponse,
       stimulus: [videoPath(v.clip)],
-      width: 960,
+      width: 960,   // CSS で画面の幅・高さに収める（index.html）
       autoplay: true,
       controls: false,
       choices: ["次へ"],
@@ -229,6 +230,9 @@ order.screens.forEach((screen, b) => {
         d.video_pauses = videoInfo.pauses;
         d.video_duration_s = videoInfo.duration ?? null;
         d.tab_hidden_during_video = hiddenCount - hiddenAtStart;
+        d.viewport_w = window.innerWidth;
+        d.viewport_h = window.innerHeight;
+        d.landscape = window.innerWidth > window.innerHeight;
       },
     });
     timeline.push({
@@ -241,7 +245,7 @@ order.screens.forEach((screen, b) => {
         { prompt: "ロボットの振る舞いは、パズルを解く様子として自然だった。", labels: AGREE, required: true, name: "natural" },
       ],
       button_label: "次へ",
-      scale_width: 800,
+      scale_width: isMobile ? null : 800,   // スマートフォンでは画面の幅に合わせる
       data: { phase: "rating", ...common },
       on_finish: (d) => {
         // 目盛りは 0 始まりで返るので 1〜7 にする
