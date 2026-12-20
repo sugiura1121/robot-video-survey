@@ -33,10 +33,14 @@
     }
     /* 同意の画面 */
     #consent { max-width: 820px; margin: 24px auto; padding: 0 12px; line-height: 1.7; font-size: 16px; }
-    #consent .consent-doc { border: 1px solid #ccc; border-radius: 6px; padding: 8px 16px; max-height: 55vh;
+    #consent .consent-doc { border: 1px solid #ccc; border-radius: 6px; padding: 8px 16px; max-height: 62vh;
                             overflow-y: auto; background: #fafafa; font-size: 0.92em; }
-    #consent .consent-doc h2 { font-size: 1.1em; }
-    #consent .consent-doc h3 { font-size: 1em; margin: 1.1em 0 0.3em; }
+    #consent .consent-doc { padding: 8px; background: #888; }
+    #consent .consent-page { display: block; width: 100%; height: auto; margin: 0 0 8px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+    @media (max-width: 700px) {
+      #consent { padding: 0 6px; }
+      #consent .consent-doc { max-height: none; overflow: visible; padding: 4px; }
+    }
     #consent .consent-buttons { text-align: center; margin: 20px 0 40px; }
     #consent .consent-buttons button { margin: 0 10px; }
     .debugbar { position: fixed; top: 0; left: 0; right: 0; background: #fffbe6; border-bottom: 1px solid #e0c96b;
@@ -44,7 +48,7 @@
   </style>
 </head>
 <body>
-  <script src="consent.js?v=20261220c"></script>
-  <script src="experiment.js?v=20261220c"></script>
+  <script src="consent.js?v=20261220e"></script>
+  <script src="experiment.js?v=20261220e"></script>
 </body>
 </html>

@@ -81,7 +81,7 @@ function askConsent() {
     box.innerHTML = `
       <p>このアンケートは研究のために行うものです。はじめに、次の実験説明書をお読みください。</p>
       <div class="consent-doc">${CONSENT_HTML}</div>
-      <p class="note">実験説明書は <a href="consent/explanation.pdf" target="_blank" rel="noopener">PDF</a> でも見られます。</p>
+      <p class="note">文字が小さいときは、ページをタップすると大きく開けます。<a href="consent/explanation.pdf" target="_blank" rel="noopener">PDF</a> でも見られます。</p>
       <p>上の説明を読み、内容を理解したうえで、研究に参加することに同意しますか。</p>
       <div class="consent-buttons">
         <button id="consent-yes" class="jspsych-btn">同意する</button>
