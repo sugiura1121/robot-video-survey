@@ -231,7 +231,7 @@ order.screens.forEach((screen, b) => {
       data: { phase: "video_ready", ...common },
     });
     // 動画の試行。1回目（phase video）は最後まで見ないと「次へ」を押せない。
-    // 見返し（phase video_replay、2026-12-21 本人の決定）は、途中でも「次へ」で進める
+    // 見返し（phase video_replay、2026-12-21 本人の決定）は、途中でも「次へ」「もう一度見る」を押せる
     let replayCount = 0;   // この動画を見返した回数
     const videoTrial = (replay) => {
       let hiddenAtStart = 0;
@@ -243,10 +243,12 @@ order.screens.forEach((screen, b) => {
         width: 960,   // CSS で画面の幅・高さに収める（index.html）
         autoplay: true,
         controls: false,
-        choices: ["次へ"],
+        // 左が「もう一度見る」（index 0）、右が「次へ」（index 1）
+        choices: ["もう一度見る", "次へ"],
+        button_html: (c, i) => `<button class="jspsych-btn${i === 0 ? " btn-replay" : ""}">${c}</button>`,
         prompt: replay
           ? '<p class="note">もう一度再生しています。途中でも「次へ」を押すと質問に進めます。</p>'
-          : '<p class="note">動画が終わると「次へ」を押せるようになります。</p>',
+          : '<p class="note">動画が終わると、ボタンを押せるようになります。もう一度見ることもできます。</p>',
         response_allowed_while_playing: replay || DEBUG,
         css_classes: ["video-trial"],   // 押せるようになった「次へ」を青くする（index.html）
         data: { phase: replay ? "video_replay" : "video", ...common },
@@ -263,6 +265,7 @@ order.screens.forEach((screen, b) => {
         },
         on_finish: (d) => {
           if (replay) d.replay_index = ++replayCount;
+          d.replay_requested = d.response === 0;   // 「もう一度見る」を押した
           d.video_play_started_ms = videoInfo.play_started;
           d.video_ended_ms = videoInfo.ended_at;
           d.video_completed = videoInfo.ended_at !== null;
@@ -277,22 +280,12 @@ order.screens.forEach((screen, b) => {
       };
     };
     timeline.push(videoTrial(false));
-    // 見返し：「もう一度見る」を選ぶたびに最初から再生する（回数の上限なし）
+    // 見返し：「もう一度見る」を押すたびに最初から再生する（回数の上限なし）
+    const lastAskedReplay = () => jsPsych.data.getLastTrialData().values()[0]?.replay_requested === true;
     timeline.push({
-      timeline: [
-        {
-          type: jsPsychHtmlButtonResponse,
-          stimulus: "<p>この動画を、もう一度見ることもできます。</p>",
-          choices: ["もう一度見る", "質問に進む"],
-          data: { phase: "replay_choice", ...common },
-          on_finish: (d) => { d.replay = d.response === 0; },
-        },
-        {
-          timeline: [videoTrial(true)],
-          conditional_function: () => jsPsych.data.getLastTrialData().values()[0].replay === true,
-        },
-      ],
-      loop_function: (data) => data.filter({ phase: "replay_choice" }).values().slice(-1)[0]?.replay === true,
+      timeline: [videoTrial(true)],
+      conditional_function: lastAskedReplay,
+      loop_function: lastAskedReplay,
     });
     timeline.push({
       type: jsPsychSurveyLikert,

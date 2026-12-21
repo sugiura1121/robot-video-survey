@@ -45,6 +45,10 @@
     .video-trial .jspsych-btn:disabled { color: #999; background: #eee; border-color: #ccc; cursor: default; }
     .video-trial .jspsych-btn:not(:disabled) { color: #fff; background: #1a73e8; border-color: #1a73e8; }
     .video-trial .jspsych-btn:not(:disabled):hover { background: #1558b0; border-color: #1558b0; }
+    /* 「もう一度見る」は白地に青の枠（「次へ」より目立たせない） */
+    .video-trial .btn-replay:not(:disabled) { color: #1a73e8; background: #fff; border-color: #1a73e8; }
+    .video-trial .btn-replay:not(:disabled):hover { background: #e8f0fe; border-color: #1a73e8; }
+    .video-trial .jspsych-btn-group-grid { gap: 12px; }
     #consent .consent-buttons { text-align: center; margin: 20px 0 40px; }
     #consent .consent-buttons button { margin: 0 10px; }
     .debugbar { position: fixed; top: 0; left: 0; right: 0; background: #fffbe6; border-bottom: 1px solid #e0c96b;
@@ -53,6 +57,6 @@
 </head>
 <body>
   <script src="consent.js?v=20261221a"></script>
-  <script src="experiment.js?v=20261221c"></script>
+  <script src="experiment.js?v=20261221d"></script>
 </body>
 </html>
