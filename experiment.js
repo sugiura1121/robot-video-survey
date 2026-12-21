@@ -174,7 +174,7 @@ timeline.push({
     <p>本調査では、ロボットがパズルを解いている様子の動画を見ていただきます。
     ロボットは、簡単なパズルと難しいパズルの2つに挑戦します。
     それぞれのパズルについて約1分の動画を2本ずつ、合わせて4本見ていただきます。
-    最後まで見てから、1本ごとに質問に答えてください。
+    1本ごとに最後まで見てから、質問に答えてください。見終わったあと、必要ならもう一度見ることもできます。
     同じパズルの2本を見終わったら、2本を比べる質問があります。</p>
     <p><b>音声ありで視聴してください。</b>所要時間は約15分です。</p>
     <p class="note">前の画面に戻ることはできません。途中でページを閉じたり再読み込みしたりしないでください。</p>
@@ -230,41 +230,69 @@ order.screens.forEach((screen, b) => {
       choices: ["再生する"],
       data: { phase: "video_ready", ...common },
     });
-    let hiddenAtStart = 0;
-    let videoInfo = {};
+    // 動画の試行。1回目（phase video）は最後まで見ないと「次へ」を押せない。
+    // 見返し（phase video_replay、2026-12-21 本人の決定）は、途中でも「次へ」で進める
+    let replayCount = 0;   // この動画を見返した回数
+    const videoTrial = (replay) => {
+      let hiddenAtStart = 0;
+      let videoInfo = {};
+      let el = null;
+      return {
+        type: jsPsychVideoButtonResponse,
+        stimulus: [videoPath(v.clip)],
+        width: 960,   // CSS で画面の幅・高さに収める（index.html）
+        autoplay: true,
+        controls: false,
+        choices: ["次へ"],
+        prompt: replay
+          ? '<p class="note">もう一度再生しています。途中でも「次へ」を押すと質問に進めます。</p>'
+          : '<p class="note">動画が終わると「次へ」を押せるようになります。</p>',
+        response_allowed_while_playing: replay || DEBUG,
+        css_classes: ["video-trial"],   // 押せるようになった「次へ」を青くする（index.html）
+        data: { phase: replay ? "video_replay" : "video", ...common },
+        on_load: () => {
+          hiddenAtStart = hiddenCount;
+          videoInfo = { play_started: null, ended_at: null, pauses: 0 };
+          const t0 = performance.now();
+          el = document.querySelector("#jspsych-video-button-response-stimulus");
+          if (!el) return;
+          el.addEventListener("playing", () => { if (videoInfo.play_started === null) videoInfo.play_started = performance.now() - t0; });
+          el.addEventListener("pause", () => { if (!el.ended) videoInfo.pauses++; });
+          el.addEventListener("ended", () => { videoInfo.ended_at = performance.now() - t0; });
+          el.addEventListener("loadedmetadata", () => { videoInfo.duration = el.duration; });
+        },
+        on_finish: (d) => {
+          if (replay) d.replay_index = ++replayCount;
+          d.video_play_started_ms = videoInfo.play_started;
+          d.video_ended_ms = videoInfo.ended_at;
+          d.video_completed = videoInfo.ended_at !== null;
+          d.video_watched_s = el ? (videoInfo.ended_at !== null ? el.duration : el.currentTime) : null;
+          d.video_pauses = videoInfo.pauses;
+          d.video_duration_s = videoInfo.duration ?? null;
+          d.tab_hidden_during_video = hiddenCount - hiddenAtStart;
+          d.viewport_w = window.innerWidth;
+          d.viewport_h = window.innerHeight;
+          d.landscape = window.innerWidth > window.innerHeight;
+        },
+      };
+    };
+    timeline.push(videoTrial(false));
+    // 見返し：「もう一度見る」を選ぶたびに最初から再生する（回数の上限なし）
     timeline.push({
-      type: jsPsychVideoButtonResponse,
-      stimulus: [videoPath(v.clip)],
-      width: 960,   // CSS で画面の幅・高さに収める（index.html）
-      autoplay: true,
-      controls: false,
-      choices: ["次へ"],
-      prompt: '<p class="note">動画が終わると「次へ」を押せるようになります。</p>',
-      response_allowed_while_playing: DEBUG,
-      css_classes: ["video-trial"],   // 押せるようになった「次へ」を青くする（index.html）
-      data: { phase: "video", ...common },
-      on_load: () => {
-        hiddenAtStart = hiddenCount;
-        videoInfo = { play_started: null, ended_at: null, pauses: 0 };
-        const t0 = performance.now();
-        const el = document.querySelector("#jspsych-video-button-response-stimulus");
-        if (!el) return;
-        el.addEventListener("playing", () => { if (videoInfo.play_started === null) videoInfo.play_started = performance.now() - t0; });
-        el.addEventListener("pause", () => { if (!el.ended) videoInfo.pauses++; });
-        el.addEventListener("ended", () => { videoInfo.ended_at = performance.now() - t0; });
-        el.addEventListener("loadedmetadata", () => { videoInfo.duration = el.duration; });
-      },
-      on_finish: (d) => {
-        d.video_play_started_ms = videoInfo.play_started;
-        d.video_ended_ms = videoInfo.ended_at;
-        d.video_completed = videoInfo.ended_at !== null;
-        d.video_pauses = videoInfo.pauses;
-        d.video_duration_s = videoInfo.duration ?? null;
-        d.tab_hidden_during_video = hiddenCount - hiddenAtStart;
-        d.viewport_w = window.innerWidth;
-        d.viewport_h = window.innerHeight;
-        d.landscape = window.innerWidth > window.innerHeight;
-      },
+      timeline: [
+        {
+          type: jsPsychHtmlButtonResponse,
+          stimulus: "<p>この動画を、もう一度見ることもできます。</p>",
+          choices: ["もう一度見る", "質問に進む"],
+          data: { phase: "replay_choice", ...common },
+          on_finish: (d) => { d.replay = d.response === 0; },
+        },
+        {
+          timeline: [videoTrial(true)],
+          conditional_function: () => jsPsych.data.getLastTrialData().values()[0].replay === true,
+        },
+      ],
+      loop_function: (data) => data.filter({ phase: "replay_choice" }).values().slice(-1)[0]?.replay === true,
     });
     timeline.push({
       type: jsPsychSurveyLikert,
@@ -281,6 +309,7 @@ order.screens.forEach((screen, b) => {
       on_finish: (d) => {
         // 目盛りは 0 始まりで返るので 1〜7 にする
         for (const k of ["kangaekomi", "diff_robot", "diff_self", "natural"]) d[k] = d.response[k] + 1;
+        d.n_replays = replayCount;
       },
     });
   });
@@ -331,6 +360,7 @@ timeline.push({
 // 終わり：回答を Apps Script に送る
 const TRIAL_KEYS = ["trial_index", "phase", "rt", "screen", "level", "clip", "block", "pos_in_block", "position",
   "video_completed", "video_pauses", "video_duration_s", "tab_hidden_during_video",
+  "replay_index", "video_watched_s", "n_replays",
   "kangaekomi", "diff_robot", "diff_self", "natural",
   "first_level", "second_level", "pair_kangaekomi_level", "pair_natural_level", "touch_place", "touch_correct"];
 
@@ -340,7 +370,7 @@ function buildPayload() {
   const touch = all.filter({ phase: "touch_check" }).values()[0] || {};
   const base = { token, type, group, order: orderIdx, assigned_by: assignedBy };
   const trials = all.values()
-    .filter((d) => ["video", "rating", "pair", "touch_check"].includes(d.phase))
+    .filter((d) => ["video", "video_replay", "rating", "pair", "touch_check"].includes(d.phase))
     .map((d) => {
       const row = { ...base };
       TRIAL_KEYS.forEach((k) => { if (d[k] !== undefined) row[k] = d[k]; });
