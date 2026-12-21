@@ -41,6 +41,10 @@
       #consent { padding: 0 6px; }
       #consent .consent-doc { max-height: none; overflow: visible; padding: 4px; }
     }
+    /* 動画のあとの「次へ」：再生中は灰色、押せるようになったら青 */
+    .video-trial .jspsych-btn:disabled { color: #999; background: #eee; border-color: #ccc; cursor: default; }
+    .video-trial .jspsych-btn:not(:disabled) { color: #fff; background: #1a73e8; border-color: #1a73e8; }
+    .video-trial .jspsych-btn:not(:disabled):hover { background: #1558b0; border-color: #1558b0; }
     #consent .consent-buttons { text-align: center; margin: 20px 0 40px; }
     #consent .consent-buttons button { margin: 0 10px; }
     .debugbar { position: fixed; top: 0; left: 0; right: 0; background: #fffbe6; border-bottom: 1px solid #e0c96b;
@@ -49,6 +53,6 @@
 </head>
 <body>
   <script src="consent.js?v=20261221a"></script>
-  <script src="experiment.js?v=20261221a"></script>
+  <script src="experiment.js?v=20261221b"></script>
 </body>
 </html>

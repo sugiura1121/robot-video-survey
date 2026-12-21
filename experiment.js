@@ -241,6 +241,7 @@ order.screens.forEach((screen, b) => {
       choices: ["次へ"],
       prompt: '<p class="note">動画が終わると「次へ」を押せるようになります。</p>',
       response_allowed_while_playing: DEBUG,
+      css_classes: ["video-trial"],   // 押せるようになった「次へ」を青くする（index.html）
       data: { phase: "video", ...common },
       on_load: () => {
         hiddenAtStart = hiddenCount;
